@@ -276,6 +276,9 @@ export default function Navbar() {
             <NavLink to="/games" id="games-link" onClick={closeMenu}>
               Games <span>→</span>
             </NavLink>
+            <NavLink to="/leaderboard" id="leaderboard-link" onClick={closeMenu}>
+              Leaderboard <span>→</span>
+            </NavLink>
             {isAuthenticated && (
               <>
                 <NavLink to="/dashboard" id="dashboard-link" onClick={closeMenu}>

@@ -98,6 +98,7 @@ body {
 .side-menu-links a.active { background: var(--bg-muted); color: var(--text-primary); }
 .side-menu-links a span { color: var(--accent); }
 body.page-games #games-link,
+body.page-leaderboard #leaderboard-link,
 body.page-dashboard #dashboard-link,
 body.page-history #history-link,
 body.page-deposit #deposit-link,

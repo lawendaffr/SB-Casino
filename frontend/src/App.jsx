@@ -8,6 +8,7 @@ import BlackjackPage from "./pages/BlackjackPage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
 import DepositPage from "./pages/DepositPage.jsx";
 import HistoryPage from "./pages/HistoryPage.jsx";
+import LeaderboardPage from "./pages/LeaderboardPage.jsx";
 
 function RouteShell() {
   const { pathname } = useLocation();
@@ -22,7 +23,8 @@ function RouteShell() {
       "/blackjack": "page-blackjack",
       "/history": "page-history",
       "/deposit": "page-deposit",
-      "/admin": "page-admin"
+      "/admin": "page-admin",
+      "/leaderboard": "page-leaderboard"
     };
     document.body.className = pageClasses[pathname] || "page-not-found";
     document.title = `${pathname === "/" ? "Home" : pathname.slice(1).replace(/^./, (letter) => letter.toUpperCase())} - SB-Casino`;
@@ -45,6 +47,7 @@ function RouteShell() {
       <Route path="/history" element={<HistoryPage />} />
       <Route path="/deposit" element={<DepositPage />} />
       <Route path="/admin" element={<AdminPage />} />
+      <Route path="/leaderboard" element={<LeaderboardPage />} />
       <Route path="*" element={<main className="page-main"><h1>Page not found</h1></main>} />
     </Routes>
   </>;
