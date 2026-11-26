@@ -2,6 +2,21 @@
 const DEMO_STORAGE_KEY = "sbCasinoMockBackend";
 const DEMO_CODES = { "WELCOME500": 500, "LUCKY250": 250 };
 
+const DEFAULT_MOCK_PLAYER_STATS = {
+    1042: { gamesPlayed: 18, wins: 9, netResult: 640 },
+    1043: { gamesPlayed: 42, wins: 24, netResult: 4850 },
+    1044: { gamesPlayed: 11, wins: 5, netResult: -120 },
+    1045: { gamesPlayed: 65, wins: 38, netResult: 7240 },
+    1046: { gamesPlayed: 31, wins: 17, netResult: 2190 },
+    1047: { gamesPlayed: 24, wins: 13, netResult: 1580 },
+    1048: { gamesPlayed: 19, wins: 8, netResult: -410 },
+    1049: { gamesPlayed: 53, wins: 29, netResult: 3420 },
+    1050: { gamesPlayed: 14, wins: 7, netResult: 350 },
+    1051: { gamesPlayed: 27, wins: 11, netResult: -890 },
+    1052: { gamesPlayed: 36, wins: 20, netResult: 2840 },
+    1053: { gamesPlayed: 8, wins: 4, netResult: 0 }
+};
+
 function createDemoState() {
     const now = Date.now();
     return {
@@ -10,8 +25,18 @@ function createDemoState() {
             { id: 1, username: "admin", email: "admin@sbcasino.local", balance: 10000, role: "ADMIN", accountStatus: "ACTIVE", suspendedUntil: null },
             { id: 1042, username: "DemoPlayer", email: "demo@example.com", balance: 1250, role: "USER", accountStatus: "ACTIVE", suspendedUntil: null },
             { id: 1043, username: "HighRoller", email: "vip@example.com", balance: 8400, role: "USER", accountStatus: "ACTIVE", suspendedUntil: null },
-            { id: 1044, username: "ModAlex", email: "alex@sbcasino.local", balance: 2500, role: "MODERATOR", accountStatus: "ACTIVE", suspendedUntil: null }
+            { id: 1044, username: "ModAlex", email: "alex@sbcasino.local", balance: 2500, role: "MODERATOR", accountStatus: "ACTIVE", suspendedUntil: null },
+            { id: 1045, username: "AceHunter", email: "ace@example.com", balance: 12400, role: "USER", accountStatus: "ACTIVE", suspendedUntil: null },
+            { id: 1046, username: "VelvetDealer", email: "velvet@example.com", balance: 5300, role: "USER", accountStatus: "ACTIVE", suspendedUntil: null },
+            { id: 1047, username: "CardSharp", email: "sharp@example.com", balance: 4100, role: "USER", accountStatus: "ACTIVE", suspendedUntil: null },
+            { id: 1048, username: "LuckySeven", email: "seven@example.com", balance: 920, role: "USER", accountStatus: "ACTIVE", suspendedUntil: null },
+            { id: 1049, username: "RoyalFlush", email: "royal@example.com", balance: 6850, role: "USER", accountStatus: "ACTIVE", suspendedUntil: null },
+            { id: 1050, username: "NightOwl", email: "owl@example.com", balance: 1890, role: "USER", accountStatus: "ACTIVE", suspendedUntil: null },
+            { id: 1051, username: "SplitKing", email: "split@example.com", balance: 640, role: "USER", accountStatus: "ACTIVE", suspendedUntil: null },
+            { id: 1052, username: "ChipLeader", email: "chip@example.com", balance: 5900, role: "USER", accountStatus: "ACTIVE", suspendedUntil: null },
+            { id: 1053, username: "SilverFox", email: "silver@example.com", balance: 1500, role: "USER", accountStatus: "ACTIVE", suspendedUntil: null }
         ],
+        playerStats: { ...DEFAULT_MOCK_PLAYER_STATS },
         codes: [
             { code: "WELCOME500", amount: 500, redemptionPolicy: "ONCE_PER_USER", maxUses: null, expiresAt: null, active: true, createdAt: new Date(now - 86400000 * 3).toISOString(), usedCount: 2 },
             { code: "LUCKY250", amount: 250, redemptionPolicy: "LIMITED_USES", maxUses: 50, expiresAt: null, active: true, createdAt: new Date(now - 86400000).toISOString(), usedCount: 5 }
@@ -48,10 +73,46 @@ function createDemoState() {
         loggedOut: false,
         nextGameId: 782,
         nextTransactionId: 9006,
-        nextUserId: 1045,
+        nextUserId: 1054,
         nextAuditId: 2,
-        nextModActionId: 1
+        nextModActionId: 1,
+        nextReportId: 2
     };
+}
+
+function getCompletedGamesStats() {
+    const completed = demoState.games.filter(game => game.status === "COMPLETED");
+    const wins = completed.filter(game => game.result === "PLAYER_WIN" || game.result === "PLAYER_BLACKJACK").length;
+    const pushes = completed.filter(game => game.result === "PUSH").length;
+    return {
+        gamesPlayed: completed.length,
+        wins,
+        losses: completed.length - wins - pushes,
+        pushes,
+        totalBet: completed.reduce((sum, game) => sum + Number(game.bet || 0), 0),
+        totalPayout: completed.reduce((sum, game) => sum + Number(game.payout || 0), 0),
+        netResult: completed.reduce((sum, game) => sum + Number(game.netResult || 0), 0)
+    };
+}
+
+function getMockUserGameStats(userId) {
+    if (userId === demoState.user.id) {
+        return getCompletedGamesStats();
+    }
+    const statsMap = demoState.playerStats || DEFAULT_MOCK_PLAYER_STATS;
+    return statsMap[userId] || { gamesPlayed: 0, wins: 0, netResult: 0 };
+}
+
+function parsePageParams(path) {
+    const query = new URLSearchParams(path.split("?")[1] || "");
+    const rawPage = query.get("page");
+    const rawSize = query.get("size");
+    const page = rawPage === null ? 0 : Number(rawPage);
+    const size = rawSize === null ? 20 : Number(rawSize);
+    if (!Number.isInteger(page) || page < 0 || !Number.isInteger(size) || size < 1 || size > 100) {
+        throw mockError(400, "Page must be non-negative and size must be between 1 and 100");
+    }
+    return { query, page, size };
 }
 
 function loadDemoState() {
@@ -208,18 +269,80 @@ export async function apiRequest(path, options = {}) {
     } else if (path === "/api/users/me/transactions") {
         result = demoState.transactions.map(transaction => ({ ...transaction }));
     } else if (path === "/api/users/me/stats") {
-        const completed = demoState.games.filter(game => game.status === "COMPLETED");
-        const wins = completed.filter(game => game.result === "PLAYER_WIN" || game.result === "PLAYER_BLACKJACK").length;
-        const pushes = completed.filter(game => game.result === "PUSH").length;
+        result = getCompletedGamesStats();
+    } else if (path.startsWith("/api/users/leaderboard") && method === "GET") {
+        const { page, size } = parsePageParams(path);
+        const ranked = demoState.users
+            .map((userItem) => {
+                const stats = getMockUserGameStats(userItem.id);
+                return {
+                    userId: userItem.id,
+                    username: userItem.username,
+                    gamesPlayed: Number(stats.gamesPlayed || 0),
+                    netResult: Number(stats.netResult || 0)
+                };
+            })
+            .filter((entry) => entry.gamesPlayed > 0)
+            .sort((a, b) => (b.netResult - a.netResult) || (a.userId - b.userId));
         result = {
-            gamesPlayed: completed.length,
-            wins,
-            losses: completed.length - wins - pushes,
-            pushes,
-            totalBet: completed.reduce((sum, game) => sum + Number(game.bet || 0), 0),
-            totalPayout: completed.reduce((sum, game) => sum + Number(game.payout || 0), 0),
-            netResult: completed.reduce((sum, game) => sum + Number(game.netResult || 0), 0)
+            entries: ranked.slice(page * size, (page + 1) * size),
+            page,
+            pageSize: size,
+            totalElements: ranked.length,
+            totalPages: ranked.length === 0 ? 0 : Math.ceil(ranked.length / size)
         };
+    } else if (path.startsWith("/api/users/search") && method === "GET") {
+        const { query, page, size } = parsePageParams(path);
+        const q = (query.get("q") || "").trim();
+        if (!q) throw mockError(400, "Search query is required; page must be non-negative and size between 1 and 100");
+        const matched = demoState.users
+            .filter((userItem) => userItem.username.toLowerCase().includes(q.toLowerCase()))
+            .sort((a, b) => a.username.localeCompare(b.username))
+            .map((userItem) => ({ id: userItem.id, username: userItem.username }));
+        result = {
+            users: matched.slice(page * size, (page + 1) * size),
+            page,
+            pageSize: size,
+            totalElements: matched.length,
+            totalPages: matched.length === 0 ? 0 : Math.ceil(matched.length / size)
+        };
+    } else if (path.match(/^\/api\/users\/\d+\/profile$/) && method === "GET") {
+        const targetId = Number(path.split("/")[3]);
+        const target = demoState.users.find((userItem) => userItem.id === targetId);
+        if (!target) throw mockError(404, "User not found");
+        const stats = getMockUserGameStats(target.id);
+        result = {
+            id: target.id,
+            username: target.username,
+            gamesPlayed: Number(stats.gamesPlayed || 0),
+            wins: Number(stats.wins || 0),
+            netResult: Number(stats.netResult || 0)
+        };
+    } else if (path === "/api/users/reports" && method === "POST") {
+        const targetId = Number(body.targetUserId);
+        const reason = String(body.reason || "").trim();
+        if (!targetId || !reason || reason.length > 500) {
+            throw mockError(400, "Target user and reason (max 500 characters) are required");
+        }
+        if (targetId === demoState.user.id) {
+            throw mockError(400, "You cannot report your own account");
+        }
+        const target = demoState.users.find((userItem) => userItem.id === targetId);
+        if (!target) throw mockError(404, "Reported user not found");
+        const createdReport = {
+            id: demoState.nextReportId || (demoState.userReports?.length || 0) + 1,
+            reporterUserId: demoState.user.id,
+            reporterUsername: demoState.user.username,
+            targetUserId: target.id,
+            targetUsername: target.username,
+            reason,
+            status: "OPEN",
+            createdAt: new Date().toISOString()
+        };
+        demoState.nextReportId = createdReport.id + 1;
+        demoState.userReports = demoState.userReports || [];
+        demoState.userReports.unshift(createdReport);
+        result = createdReport;
     } else if (path === "/api/games/blackjack/active") {
         if (!demoState.activeGame) throw mockError(404, "No active Blackjack game");
         result = blackjackResponse(demoState.activeGame);
