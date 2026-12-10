@@ -451,6 +451,53 @@ While the round is active, only the dealer's first card is shown and `dealerTota
 
 Invalid or unaffordable bets return `400 Bad Request`. A missing game or a game belonging to another user returns `404 Not Found`. Sending an action to a finished round or starting a second round while one is active returns `409 Conflict`.
 
+### Plinko
+
+Get the Plinko configuration (enabled flag, maximum bet, supported row counts, and multiplier paytables):
+
+```http
+GET /api/games/plinko/config
+Authorization: Bearer <access-token>
+```
+
+List the player's recent Plinko drops (newest first, `limit` defaults to 20, max 50):
+
+```http
+GET /api/games/plinko/history?limit=20
+Authorization: Bearer <access-token>
+```
+
+Drop a ball with `POST /api/games/plinko/drop`:
+
+```http
+POST /api/games/plinko/drop
+Authorization: Bearer <access-token>
+Content-Type: application/json
+```
+
+```json
+{"bet":100,"risk":"MEDIUM","rows":12}
+```
+
+`risk` must be `LOW`, `MEDIUM`, or `HIGH`, and `rows` must be `8`, `12`, or `16`. The server debits the bet, generates a cryptographically random `"L"` / `"R"` path of length `rows`, determines the landing `slotIndex`, settles the payout, records the completed `PLINKO` game record, and returns:
+
+```json
+{
+  "gameId": 15,
+  "bet": 100,
+  "risk": "MEDIUM",
+  "rows": 12,
+  "path": ["L", "R", "R", "L", "R", "L", "L", "R", "R", "L", "R", "L"],
+  "slotIndex": 6,
+  "multiplier": 0.3,
+  "payout": 30,
+  "netResult": -70,
+  "result": "PLINKO_LOSS",
+  "balance": 930,
+  "createdAt": "2026-10-14T13:15:00"
+}
+```
+
 ## Moderation reports
 
 `GET /api/moderation/reports` is available to moderators and admins. It summarizes user count and active/completed game counts, total bets, payouts, and net result. Monetary totals use completed shared game records.
