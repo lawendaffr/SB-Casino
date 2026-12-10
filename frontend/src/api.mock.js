@@ -1,4 +1,6 @@
 // Mock API adapter used by the shared frontend when ?api=mock is selected.
+import { DEFAULT_MULTIPLIERS, RISK_LEVELS, SUPPORTED_ROWS, getMultipliers } from "./utils/plinko.js";
+
 const DEMO_STORAGE_KEY = "sbCasinoMockBackend";
 const DEMO_CODES = { "WELCOME500": 500, "LUCKY250": 250 };
 
@@ -42,7 +44,8 @@ function createDemoState() {
             { code: "LUCKY250", amount: 250, redemptionPolicy: "LIMITED_USES", maxUses: 50, expiresAt: null, active: true, createdAt: new Date(now - 86400000).toISOString(), usedCount: 5 }
         ],
         gameCatalog: [
-            { gameType: "BLACKJACK", enabled: true, maxBet: 1000000, updatedAt: new Date(now - 86400000).toISOString() }
+            { gameType: "BLACKJACK", enabled: true, maxBet: 1000000, updatedAt: new Date(now - 86400000).toISOString() },
+            { gameType: "PLINKO", enabled: true, maxBet: 1000000, updatedAt: new Date(now - 86400000).toISOString() }
         ],
         userReports: [
             { id: 1, reporterUserId: 1042, reporterUsername: "DemoPlayer", targetUserId: 1043, targetUsername: "HighRoller", reason: "Suspicious betting pattern in lobby", status: "OPEN", createdAt: new Date(now - 7200000).toISOString() }
@@ -82,7 +85,7 @@ function createDemoState() {
 
 function getCompletedGamesStats() {
     const completed = demoState.games.filter(game => game.status === "COMPLETED");
-    const wins = completed.filter(game => game.result === "PLAYER_WIN" || game.result === "PLAYER_BLACKJACK").length;
+    const wins = completed.filter(game => String(game.result || "").includes("WIN") || game.result === "PLAYER_BLACKJACK").length;
     const pushes = completed.filter(game => game.result === "PUSH").length;
     return {
         gamesPlayed: completed.length,
@@ -118,7 +121,14 @@ function parsePageParams(path) {
 function loadDemoState() {
     try {
         const saved = JSON.parse(localStorage.getItem(DEMO_STORAGE_KEY));
-        if (saved && saved.user && Array.isArray(saved.users) && Array.isArray(saved.transactions) && Array.isArray(saved.games)) return saved;
+        if (saved && saved.user && Array.isArray(saved.users) && Array.isArray(saved.transactions) && Array.isArray(saved.games)) {
+            if (!Array.isArray(saved.gameCatalog)) saved.gameCatalog = [];
+            if (!saved.gameCatalog.some(g => g.gameType === "PLINKO")) {
+                saved.gameCatalog.push({ gameType: "PLINKO", enabled: true, maxBet: 1000000, updatedAt: new Date().toISOString() });
+            }
+            if (!Array.isArray(saved.plinkoDrops)) saved.plinkoDrops = [];
+            return saved;
+        }
     } catch { /* Restore clean sample data below. */ }
     return createDemoState();
 }
@@ -207,6 +217,62 @@ function startBlackjack(bet) {
         payout: 0, netResult: null, result: "IN_PROGRESS", createdAt: now, finishedAt: null
     });
     return blackjackResponse(game);
+}
+
+function dropPlinko(bet, risk, rows) {
+    const catalogEntry = (demoState.gameCatalog || []).find(g => g.gameType === "PLINKO") || { enabled: true, maxBet: 1000000 };
+    if (!catalogEntry.enabled) throw mockError(503, "Game is disabled");
+    const maxBet = Math.min(1000000, Number(catalogEntry.maxBet || 1000000));
+    if (!Number.isInteger(bet) || bet < 1 || bet > maxBet) throw mockError(400, `Bet must be between 1 and ${maxBet}`);
+    if (!RISK_LEVELS.includes(risk)) throw mockError(400, "Risk level must be LOW, MEDIUM, or HIGH");
+    if (!SUPPORTED_ROWS.includes(rows)) throw mockError(400, "Rows must be 8, 12, or 16");
+    if (bet > demoState.user.balance) throw mockError(400, "Insufficient balance");
+
+    const beforeBet = demoState.user.balance;
+    demoState.user.balance -= bet;
+    recordTransaction("GAME_BET", "PLINKO bet", bet, beforeBet, demoState.user.balance);
+
+    const path = [];
+    let slotIndex = 0;
+    for (let i = 0; i < rows; i++) {
+        if (Math.random() >= 0.5) {
+            slotIndex++;
+            path.push("R");
+        } else {
+            path.push("L");
+        }
+    }
+
+    const table = getMultipliers(DEFAULT_MULTIPLIERS, risk, rows);
+    const multiplier = table[slotIndex];
+    const payout = Math.floor((bet * Math.round(multiplier * 100)) / 100);
+    const result = payout > bet ? "PLINKO_WIN" : payout === bet ? "PUSH" : "PLINKO_LOSS";
+
+    if (payout > 0) {
+        const beforeWin = demoState.user.balance;
+        demoState.user.balance += payout;
+        recordTransaction("GAME_WIN", `PLINKO payout: ${result}`, payout, beforeWin, demoState.user.balance);
+    }
+
+    const activeUser = demoState.users.find(u => u.id === demoState.user.id);
+    if (activeUser) activeUser.balance = demoState.user.balance;
+
+    const now = new Date().toISOString();
+    const id = demoState.nextGameId++;
+    demoState.games.unshift({
+        id, gameType: "PLINKO", status: "COMPLETED", bet,
+        payout, netResult: payout - bet, result, createdAt: now, finishedAt: now
+    });
+
+    const dropRecord = {
+        gameId: id, bet, risk, rows, path, slotIndex,
+        multiplier, payout, netResult: payout - bet, result,
+        balance: demoState.user.balance, createdAt: now
+    };
+    demoState.plinkoDrops = demoState.plinkoDrops || [];
+    demoState.plinkoDrops.unshift(dropRecord);
+    if (demoState.plinkoDrops.length > 50) demoState.plinkoDrops.length = 50;
+    return dropRecord;
 }
 
 function blackjackAction(gameId, action) {
@@ -343,6 +409,22 @@ export async function apiRequest(path, options = {}) {
         demoState.userReports = demoState.userReports || [];
         demoState.userReports.unshift(createdReport);
         result = createdReport;
+    } else if (path === "/api/games" && method === "GET") {
+        result = (demoState.gameCatalog || []).filter(g => g.enabled).map(g => ({ ...g }));
+    } else if (path === "/api/games/plinko/config" && method === "GET") {
+        const entry = (demoState.gameCatalog || []).find(g => g.gameType === "PLINKO") || { enabled: true, maxBet: 1000000 };
+        result = {
+            enabled: Boolean(entry.enabled),
+            maxBet: Math.min(1000000, Number(entry.maxBet || 1000000)),
+            supportedRows: SUPPORTED_ROWS,
+            multipliers: DEFAULT_MULTIPLIERS
+        };
+    } else if (path.startsWith("/api/games/plinko/history") && method === "GET") {
+        const query = new URLSearchParams(path.split("?")[1] || "");
+        const limit = Math.min(50, Math.max(1, Number(query.get("limit") || 20)));
+        result = (demoState.plinkoDrops || []).slice(0, limit).map(d => ({ ...d }));
+    } else if (path === "/api/games/plinko/drop" && method === "POST") {
+        result = dropPlinko(Number(body.bet), body.risk, Number(body.rows));
     } else if (path === "/api/games/blackjack/active") {
         if (!demoState.activeGame) throw mockError(404, "No active Blackjack game");
         result = blackjackResponse(demoState.activeGame);

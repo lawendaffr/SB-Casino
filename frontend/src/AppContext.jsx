@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { apiReady, apiRequest, clearAuthTokens, getAccessToken, getRefreshToken } from "./api.js";
 
 const AppContext = createContext(null);
@@ -10,6 +10,11 @@ export function AppProvider({ children }) {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [unreadWarningsCount, setUnreadWarningsCount] = useState(0);
+  const balanceSyncPausedRef = useRef(false);
+
+  const setBalanceSyncPaused = useCallback((paused) => {
+    balanceSyncPausedRef.current = Boolean(paused);
+  }, []);
 
   const setBalance = useCallback((value) => {
     setBalanceState(value);
@@ -51,8 +56,12 @@ export function AppProvider({ children }) {
       return null;
     }
     const current = await apiRequest("/api/users/me");
-    setUser(current);
-    setBalanceState(current.balance);
+    if (balanceSyncPausedRef.current) {
+      setUser((prev) => (prev ? { ...current, balance: prev.balance } : current));
+    } else {
+      setUser(current);
+      setBalanceState(current.balance);
+    }
     setIsAuthenticated(true);
     refreshNotifications();
     return current;
@@ -186,6 +195,7 @@ export function AppProvider({ children }) {
       user,
       balance,
       setBalance,
+      setBalanceSyncPaused,
       isAuthenticated,
       setIsAuthenticated,
       refreshUser,
@@ -202,6 +212,7 @@ export function AppProvider({ children }) {
       user,
       balance,
       setBalance,
+      setBalanceSyncPaused,
       isAuthenticated,
       refreshUser,
       refreshBalance,

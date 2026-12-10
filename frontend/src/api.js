@@ -124,27 +124,28 @@ async function readResponse(response) {
 }
 
 export async function apiRequest(path, options = {}, retry = true) {
-  const method = (options.method || "GET").toUpperCase();
+  const { skipSync = false, ...fetchOptions } = options;
+  const method = (fetchOptions.method || "GET").toUpperCase();
 
   if (API_MODE === "mock") {
     const adapter = await mockAdapterPromise;
-    const res = await adapter.apiRequest(path, options);
-    if (method !== "GET" && !path.startsWith("/api/auth/refresh")) {
+    const res = await adapter.apiRequest(path, fetchOptions);
+    if (!skipSync && method !== "GET" && !path.startsWith("/api/auth/refresh")) {
       notifyDataSync({ path, method });
     }
     return res;
   }
 
-  const headers = { ...options.headers };
-  if (options.body && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
+  const headers = { ...fetchOptions.headers };
+  if (fetchOptions.body && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
   const token = getAccessToken();
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  let response = await fetch(path, { ...options, headers });
+  let response = await fetch(path, { ...fetchOptions, headers });
   if (response.status === 401 && retry && !path.startsWith("/api/auth/")) {
     try {
       headers.Authorization = `Bearer ${await refreshAccessToken()}`;
-      response = await fetch(path, { ...options, headers });
+      response = await fetch(path, { ...fetchOptions, headers });
     } catch {
       clearAuthTokens();
       window.dispatchEvent(new Event("casino:auth-expired"));
@@ -163,7 +164,7 @@ export async function apiRequest(path, options = {}, retry = true) {
     throw error;
   }
 
-  if (method !== "GET" && !path.startsWith("/api/auth/refresh")) {
+  if (!skipSync && method !== "GET" && !path.startsWith("/api/auth/refresh")) {
     notifyDataSync({ path, method });
   }
   return data;

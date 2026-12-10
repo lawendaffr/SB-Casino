@@ -61,6 +61,15 @@
 .art-symbol { z-index: 1; color: #f7f7ff; font: 700 clamp(4.5rem, 8vw, 6rem)/1 "Urbanist", sans-serif; letter-spacing: -.08em; text-shadow: 0 8px 28px rgba(0, 0, 0, .28); }
 .art-suit { position: absolute; z-index: 1; right: 28%; bottom: 23%; color: #ff8294; font-size: 2rem; transform: rotate(12deg); }
 .art-label { position: absolute; right: 1rem; bottom: .85rem; color: rgba(255,255,255,.64); font-size: .57rem; font-weight: 700; letter-spacing: .18em; }
+.art-plinko { background: radial-gradient(circle at 50% 34%, rgba(195, 162, 255, .44), transparent 52%), linear-gradient(135deg, #5e3b9c, #2f234c 58%, #211c33); }
+.art-plinko-glow { position: absolute; width: 150px; height: 150px; border-radius: 50%; background: rgba(173, 132, 255, .34); filter: blur(42px); }
+.art-plinko-board { position: relative; z-index: 1; display: grid; justify-items: center; gap: 11px; transform: translateY(-8px); }
+.plinko-peg-row { display: flex; gap: 15px; }
+.plinko-peg-row i { display: block; width: 6px; height: 6px; border-radius: 50%; background: rgba(244, 242, 255, .86); box-shadow: 0 0 8px rgba(195, 162, 255, .45); }
+.art-plinko-ball { position: absolute; z-index: 2; top: 37%; left: 53%; width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 35% 32%, #fff6d1, #ffbe5c 62%, #d97c24); box-shadow: 0 0 18px rgba(255, 190, 92, .75); transform: translate(-50%, -50%); }
+.art-plinko-slots { position: absolute; z-index: 1; bottom: 18%; display: flex; gap: 6px; }
+.art-plinko-slots span { padding: 2px 6px; border: 1px solid rgba(255, 255, 255, .18); border-radius: 4px; background: rgba(16, 14, 28, .55); color: rgba(245, 242, 255, .88); font: 700 .55rem/1.3 var(--font-sans); }
+.art-plinko-slots span:first-child, .art-plinko-slots span:last-child { border-color: rgba(255, 190, 92, .45); color: #ffd486; }
 .art-violet { background: radial-gradient(circle at 50% 42%, #c3a2ff, transparent 34%), linear-gradient(135deg, #6740a8, #332753); }
 .art-coral { background: radial-gradient(circle at 50% 42%, #ffaf91, transparent 34%), linear-gradient(135deg, #9d4c63, #482b43); }
 .art-cyan { background: radial-gradient(circle at 50% 42%, #79dcdd, transparent 31%), linear-gradient(135deg, #285965, #202d42); }

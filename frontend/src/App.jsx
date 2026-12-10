@@ -9,6 +9,7 @@ import DashboardPage from "./pages/DashboardPage.jsx";
 import DepositPage from "./pages/DepositPage.jsx";
 import HistoryPage from "./pages/HistoryPage.jsx";
 import LeaderboardPage from "./pages/LeaderboardPage.jsx";
+import PlinkoPage from "./pages/PlinkoPage.jsx";
 
 function RouteShell() {
   const { pathname } = useLocation();
@@ -21,6 +22,7 @@ function RouteShell() {
       "/login": "page-auth",
       "/dashboard": "page-dashboard",
       "/blackjack": "page-blackjack",
+      "/plinko": "page-plinko",
       "/history": "page-history",
       "/deposit": "page-deposit",
       "/admin": "page-admin",
@@ -44,6 +46,7 @@ function RouteShell() {
       <Route path="/login" element={<AuthPage />} />
       <Route path="/dashboard" element={<DashboardPage />} />
       <Route path="/blackjack" element={<BlackjackPage />} />
+      <Route path="/plinko" element={<PlinkoPage />} />
       <Route path="/history" element={<HistoryPage />} />
       <Route path="/deposit" element={<DepositPage />} />
       <Route path="/admin" element={<AdminPage />} />

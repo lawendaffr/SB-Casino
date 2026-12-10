@@ -9,6 +9,7 @@ import "../css/games.css";
 import "../css/auth.css";
 import "../css/dashboard.css";
 import "../css/blackjack.css";
+import "../css/plinko.css";
 import "../css/history.css";
 import "../css/deposit.css";
 import "../css/admin.css";
